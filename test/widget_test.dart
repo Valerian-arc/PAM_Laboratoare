@@ -1,5 +1,6 @@
 import 'package:copiere_interfata_lab2/app.dart';
-import 'package:copiere_interfata_lab2/widgets/common/custom_bottom_nav.dart';
+import 'package:copiere_interfata_lab2/core/di/injection.dart';
+import 'package:copiere_interfata_lab2/presentation/widgets/common/custom_bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,10 +11,12 @@ void main() {
     tester.view.physicalSize = const Size(1125, 2436);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(LearningApp(repository: repo));
+    await tester.pumpWidget(
+      LearningApp(dependencies: AppDependencies.withRepository(repo)),
+    );
   }
 
-  testWidgets('home page shows data from the JSON', (tester) async {
+  testWidgets('home page shows data from the API', (tester) async {
     await pumpApp(tester, FakeLearningRepository());
     await tester.pumpAndSettle();
 

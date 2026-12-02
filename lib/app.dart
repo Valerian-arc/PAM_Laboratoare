@@ -1,35 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'core/app_colors.dart';
-import 'data/repositories/learning_repository.dart';
-import 'screens/main_navigation_screen.dart';
-import 'state/course_overview_provider.dart';
-import 'state/home_provider.dart';
-import 'state/navigation_provider.dart';
+import 'core/di/injection.dart';
+import 'core/theme/app_colors.dart';
+import 'presentation/providers/course_overview_provider.dart';
+import 'presentation/providers/home_provider.dart';
+import 'presentation/providers/navigation_provider.dart';
+import 'presentation/screens/main_navigation_screen.dart';
 
 class LearningApp extends StatelessWidget {
-  /// Injected in tests; the app uses the JSON asset repository by default.
-  final LearningRepository? repository;
+  final AppDependencies dependencies;
 
-  const LearningApp({super.key, this.repository});
+  const LearningApp({super.key, required this.dependencies});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        Provider<LearningRepository>(
-          create: (_) => repository ?? AssetLearningRepository(),
-        ),
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
         ChangeNotifierProvider(
-          create: (context) =>
-              HomeProvider(context.read<LearningRepository>())..load(),
+          create: (_) => HomeProvider(dependencies.getHomeFeed)..load(),
         ),
         ChangeNotifierProvider(
-          create: (context) =>
-              CourseOverviewProvider(context.read<LearningRepository>())
-                ..load(),
+          create: (_) => CourseOverviewProvider(
+            dependencies.getCourseDetails,
+            dependencies.enrollInCourse,
+          )..load(),
         ),
       ],
       child: MaterialApp(

@@ -1,11 +1,20 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:copiere_interfata_lab2/data/models/course_overview_data.dart';
-import 'package:copiere_interfata_lab2/data/models/home_page_data.dart';
-import 'package:copiere_interfata_lab2/data/repositories/learning_repository.dart';
+import 'package:copiere_interfata_lab2/core/error/failures.dart';
+import 'package:copiere_interfata_lab2/data/models/course_details_model.dart';
+import 'package:copiere_interfata_lab2/data/models/home_feed_model.dart';
+import 'package:copiere_interfata_lab2/domain/entities/course_details.dart';
+import 'package:copiere_interfata_lab2/domain/entities/home_feed.dart';
+import 'package:copiere_interfata_lab2/domain/repositories/learning_repository.dart';
 
-/// Repository backed by the real JSON file, without delays, that can be
+/// Real responses of the v4 API, saved in `test/fixtures/`.
+String fixture(String name) => File('test/fixtures/$name').readAsStringSync();
+
+Map<String, dynamic> fixtureJson(String name) =>
+    jsonDecode(fixture(name)) as Map<String, dynamic>;
+
+/// Repository backed by the API fixtures, without network, that can be
 /// told to fail.
 class FakeLearningRepository implements LearningRepository {
   bool shouldFail;
@@ -15,29 +24,23 @@ class FakeLearningRepository implements LearningRepository {
 
   FakeLearningRepository({this.shouldFail = false});
 
-  static final Map<String, dynamic> _json = jsonDecode(
-    File('assets/data/lab_v4.json').readAsStringSync(),
-  ) as Map<String, dynamic>;
-
   @override
-  Future<HomePageData> fetchHomePage({bool forceRefresh = false}) async {
+  Future<HomeFeed> getHomeFeed() async {
     homeCalls++;
-    if (shouldFail) throw Exception('offline');
-    return HomePageData.fromJson(_json['homePage']);
+    if (shouldFail) throw const NetworkFailure();
+    return HomeFeedModel.fromJson(fixtureJson('feed.json')).toEntity();
   }
 
   @override
-  Future<CourseOverviewData> fetchCourseOverview({
-    bool forceRefresh = false,
-  }) async {
+  Future<CourseDetails> getCourseDetails() async {
     courseCalls++;
-    if (shouldFail) throw Exception('offline');
-    return CourseOverviewData.fromJson(_json['courseOverviewPage']);
+    if (shouldFail) throw const NetworkFailure();
+    return CourseDetailsModel.fromJson(fixtureJson('details.json')).toEntity();
   }
 
   @override
   Future<void> enroll(String courseId) async {
-    if (shouldFail) throw Exception('offline');
+    if (shouldFail) throw const NetworkFailure();
     enrolledCourses.add(courseId);
   }
 }

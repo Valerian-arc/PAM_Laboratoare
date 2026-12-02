@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:copiere_interfata_lab2/widgets/common/app_svg_icon.dart';
+import 'package:copiere_interfata_lab2/presentation/widgets/common/app_svg_icon.dart';
 import 'package:flutter/services.dart';
 
 /// Loads the app's real Poppins font for widget tests (instead of the

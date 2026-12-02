@@ -1,15 +1,21 @@
-import 'package:copiere_interfata_lab2/state/course_overview_provider.dart';
-import 'package:copiere_interfata_lab2/state/home_provider.dart';
-import 'package:copiere_interfata_lab2/state/load_status.dart';
-import 'package:copiere_interfata_lab2/state/navigation_provider.dart';
+import 'package:copiere_interfata_lab2/domain/usecases/enroll_in_course.dart';
+import 'package:copiere_interfata_lab2/domain/usecases/get_course_details.dart';
+import 'package:copiere_interfata_lab2/domain/usecases/get_home_feed.dart';
+import 'package:copiere_interfata_lab2/presentation/providers/course_overview_provider.dart';
+import 'package:copiere_interfata_lab2/presentation/providers/home_provider.dart';
+import 'package:copiere_interfata_lab2/presentation/providers/load_status.dart';
+import 'package:copiere_interfata_lab2/presentation/providers/navigation_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
 
+CourseOverviewProvider courseProvider(FakeLearningRepository repo) =>
+    CourseOverviewProvider(GetCourseDetails(repo), EnrollInCourse(repo));
+
 void main() {
   group('HomeProvider', () {
     test('goes loading -> success and exposes the data', () async {
-      final provider = HomeProvider(FakeLearningRepository());
+      final provider = HomeProvider(GetHomeFeed(FakeLearningRepository()));
       final statuses = <LoadStatus>[];
       provider.addListener(() => statuses.add(provider.status));
 
@@ -21,7 +27,7 @@ void main() {
 
     test('reports failure and recovers on retry', () async {
       final repo = FakeLearningRepository(shouldFail: true);
-      final provider = HomeProvider(repo);
+      final provider = HomeProvider(GetHomeFeed(repo));
 
       await provider.load();
       expect(provider.status, LoadStatus.failure);
@@ -34,7 +40,7 @@ void main() {
     });
 
     test('marking notifications as read updates the state', () async {
-      final provider = HomeProvider(FakeLearningRepository());
+      final provider = HomeProvider(GetHomeFeed(FakeLearningRepository()));
       await provider.load();
       expect(provider.hasUnreadNotifications, isTrue);
 
@@ -45,7 +51,7 @@ void main() {
 
   group('CourseOverviewProvider', () {
     test('initial selection comes from the JSON', () async {
-      final provider = CourseOverviewProvider(FakeLearningRepository());
+      final provider = courseProvider(FakeLearningRepository());
       await provider.load();
       expect(provider.selectedTabId, 'lessons');
       expect(provider.selectedLessonId, 'lesson-1');
@@ -53,7 +59,7 @@ void main() {
 
     test('locked lessons cannot be selected until enrolled', () async {
       final repo = FakeLearningRepository();
-      final provider = CourseOverviewProvider(repo);
+      final provider = courseProvider(repo);
       await provider.load();
       final locked = provider.lessons.last;
 
@@ -71,7 +77,7 @@ void main() {
     });
 
     test('enroll exposes the in-progress flag', () async {
-      final provider = CourseOverviewProvider(FakeLearningRepository());
+      final provider = courseProvider(FakeLearningRepository());
       await provider.load();
       final future = provider.enroll();
       expect(provider.isEnrolling, isTrue);
@@ -80,7 +86,7 @@ void main() {
     });
 
     test('selectTab switches tabs', () async {
-      final provider = CourseOverviewProvider(FakeLearningRepository());
+      final provider = courseProvider(FakeLearningRepository());
       await provider.load();
       provider.selectTab('description');
       expect(provider.selectedTabId, 'description');
